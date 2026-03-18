@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ecohaul – Smart Crop & Water Log 🌱💧</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#48C78E"/>
+            <stop offset="1" stop-color="#4FB3D9"/>
+          </linearGradient>
+        </defs>
+        <circle cx="12" cy="12" r="10" fill="url(#g)"></circle>
+        <path d="M7 13c1-3 4-5 6-6 0 0-1 4-1 6 0 3-2 0-5 0z" fill="#fff"/>
+        <path d="M12 16c1-1 4-2 6-2 0 0-2 3-4 4-2 1-2-2-2-2z" fill="#fff" opacity="0.9"/>
+      </svg>
+      <div class="title">
+        <div class="main">Ecohaul</div>
+        <div class="sub">Smart Crop & Water Log 🌱💧</div>
+      </div>
+    </div>
+
+    <nav class="header-actions">
+      <button id="btnSettings" class="btn ghost">⚙️ Settings</button>
+      <button id="btnExport" class="btn">Export</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="left-col">
+      <!-- Add Crop Log -->
+      <div class="card">
+        <h3>Daily Crop Log</h3>
+        <form id="cropForm" class="form-grid">
+          <label>
+            Date
+            <input type="date" id="cropDate" required />
+          </label>
+          <label>
+            Crop name
+            <input type="text" id="cropName" placeholder="e.g. Tomato" required />
+          </label>
+          <label>
+            Growth stage
+            <select id="growthStage">
+              <option>germination</option>
+              <option>vegetative</option>
+              <option>flowering</option>
+              <option>harvest</option>
+            </select>
+          </label>
+          <label class="full">
+            Notes
+            <textarea id="cropNotes" rows="2" placeholder="Observations, fertilizer, pests..."></textarea>
+          </label>
+          <label class="full">
+            Photo
+            <input type="file" id="cropPhoto" accept="image/*" />
+          </label>
+
+          <div class="form-actions full">
+            <button type="submit" class="btn primary">Add Log</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Pest/Disease checklist -->
+      <div class="card">
+        <h3>Pest / Disease Checklist</h3>
+        <div id="pestChecklist" class="checklist">
+          <label><input type="checkbox" data-id="aphids"> Aphids</label>
+          <label><input type="checkbox" data-id="mildew"> Powdery Mildew</label>
+          <label><input type="checkbox" data-id="blight"> Blight</label>
+          <label><input type="checkbox" data-id="worms"> Worms/Caterpillars</label>
+          <label><input type="checkbox" data-id="whitefly"> Whitefly</label>
+          <div class="small muted">Click to mark observed pests/diseases for today.</div>
+        </div>
+      </div>
+
+      <!-- Crop List / Logs -->
+      <div class="card">
+        <h3>Crop Logs</h3>
+        <div id="cropList" class="list"></div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <!-- Weather & Suggestions -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Weather & Water Tips</h3>
+          <small class="muted">Enable OpenWeather in Settings for live data</small>
+        </div>
+        <div id="weatherCard" class="weather">
+          <div class="weather-left">
+            <div id="weatherCity">No location set</div>
+            <div id="weatherTemp" class="temp">-- °C</div>
+            <div id="weatherDesc" class="muted">No data</div>
+          </div>
+          <div class="weather-right">
+            <div id="waterTip" class="tip">Best watering days will appear here.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Water Usage -->
+      <div class="card">
+        <h3>Water Usage Tracker</h3>
+        <form id="waterForm" class="form-inline">
+          <input type="date" id="waterDate" required />
+          <input type="number" id="waterAmount" step="0.1" min="0" placeholder="Liters" required />
+          <button type="submit" class="btn primary">Add</button>
+        </form>
+        <div id="waterChartWrap">
+          <canvas id="waterChart" height="160"></canvas>
+        </div>
+        <div class="small muted">Weekly and monthly totals auto-updated.</div>
+      </div>
+
+      <!-- Analytics -->
+      <div class="card">
+        <h3>Analytics Dashboard</h3>
+        <div class="analytics-grid">
+          <div class="chart-card">
+            <canvas id="growthChart" height="160"></canvas>
+          </div>
+          <div class="summary">
+            <h4>Water Summary</h4>
+            <div id="waterSummary" class="muted">No data yet</div>
+            <h4>Top Crops</h4>
+            <div id="topCrops" class="muted">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export / Actions -->
+      <div class="card actions">
+        <button id="btnExportCSV" class="btn">Export CSV</button>
+        <button id="btnExportPDF" class="btn">Export PDF</button>
+        <button id="btnClear" class="btn ghost">Clear All Data</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-panel">
+      <header>
+        <h3>Settings</h3>
+        <button id="closeSettings" class="btn ghost small">Close</button>
+      </header>
+      <div class="modal-body">
+        <label>
+          OpenWeatherMap API Key (optional)
+          <input type="text" id="owmKey" placeholder="Paste API key to enable weather" />
+        </label>
+        <label>
+          City name (for weather)
+          <input type="text" id="owmCity" placeholder="e.g. London or City,CountryCode" />
+        </label>
+        <label>
+          Default units
+          <select id="unitsSelect">
+            <option value="metric">Metric (°C, liters)</option>
+            <option value="imperial">Imperial (°F, gallons)</option>
+          </select>
+        </label>
+        <div class="small muted">Changes saved locally. Weather fetch occurs when you click Save.</div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveSettings" class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <small>Made with 💚 for sustainable growers — Ecohaul v1.0</small>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
